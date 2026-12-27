@@ -1,0 +1,20 @@
+<clickhouse>
+    <!-- R2(inode 고갈) 근사 재현용 소형 inode tmpfs 디스크 정책 -->
+    <storage_configuration>
+        <disks>
+            <small_inode_disk>
+                <type>local</type>
+                <path>/var/lib/clickhouse/disks/small_inode/</path>
+            </small_inode_disk>
+        </disks>
+        <policies>
+            <small_inode_policy>
+                <volumes>
+                    <main>
+                        <disk>small_inode_disk</disk>
+                    </main>
+                </volumes>
+            </small_inode_policy>
+        </policies>
+    </storage_configuration>
+</clickhouse>

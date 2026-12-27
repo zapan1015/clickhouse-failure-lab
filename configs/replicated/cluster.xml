@@ -1,0 +1,45 @@
+<clickhouse>
+    <remote_servers>
+        <anatomy_cluster>
+            <shard>
+                <internal_replication>true</internal_replication>
+                <replica>
+                    <host>ch-replica-1</host>
+                    <port>9000</port>
+                </replica>
+                <replica>
+                    <host>ch-replica-2</host>
+                    <port>9000</port>
+                </replica>
+            </shard>
+        </anatomy_cluster>
+    </remote_servers>
+
+    <!-- Toxiproxy 경유 Keeper 연결 (K1/K2 지연·단절·세션 만료 정밀 주입용) -->
+    <zookeeper>
+        <node>
+            <host>toxiproxy</host>
+            <port>21811</port>
+        </node>
+        <node>
+            <host>toxiproxy</host>
+            <port>21812</port>
+        </node>
+        <node>
+            <host>toxiproxy</host>
+            <port>21813</port>
+        </node>
+        <session_timeout_ms>10000</session_timeout_ms>
+        <operation_timeout_ms>5000</operation_timeout_ms>
+    </zookeeper>
+
+    <distributed_ddl>
+        <path>/clickhouse/task_queue/ddl</path>
+    </distributed_ddl>
+
+    <aggregated_zookeeper_log>
+        <database>system</database>
+        <table_name>aggregated_zookeeper_log</table_name>
+        <flush_interval_milliseconds>5000</flush_interval_milliseconds>
+    </aggregated_zookeeper_log>
+</clickhouse>

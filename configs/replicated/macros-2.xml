@@ -1,0 +1,7 @@
+<clickhouse>
+    <macros>
+        <cluster>anatomy_cluster</cluster>
+        <shard>01</shard>
+        <replica>replica-2</replica>
+    </macros>
+</clickhouse>

@@ -1,0 +1,20 @@
+[
+  {
+    "name": "keeper1",
+    "listen": "0.0.0.0:21811",
+    "upstream": "keeper-1:9181",
+    "enabled": true
+  },
+  {
+    "name": "keeper2",
+    "listen": "0.0.0.0:21812",
+    "upstream": "keeper-2:9181",
+    "enabled": true
+  },
+  {
+    "name": "keeper3",
+    "listen": "0.0.0.0:21813",
+    "upstream": "keeper-3:9181",
+    "enabled": true
+  }
+]
