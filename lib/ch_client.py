@@ -5,9 +5,19 @@ from __future__ import annotations
 import csv
 import io
 import json
+import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any
+
+
+class ClickHouseHTTPError(RuntimeError):
+    """ClickHouse HTTP API 오류 (응답 코드 및 서버 예외 메시지 포함)."""
+
+    def __init__(self, status_code: int, message: str) -> None:
+        self.status_code = status_code
+        self.message = message
+        super().__init__(f"ClickHouse HTTP {status_code}: {message}")
 
 
 class ClickHouseClient:
@@ -32,8 +42,14 @@ class ClickHouseClient:
             query_params.update({k: str(v) for k, v in params.items()})
         url = f"{self.base_url}?{urllib.parse.urlencode(query_params)}"
         req = urllib.request.Request(url, data=sql.encode("utf-8"), method="POST")
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-            return resp.read().decode("utf-8")
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                return resp.read().decode("utf-8")
+        except urllib.error.HTTPError as e:
+            error_body = e.read().decode("utf-8", errors="replace").strip()
+            raise ClickHouseHTTPError(e.code, error_body) from e
+        except urllib.error.URLError as e:
+            raise RuntimeError(f"ClickHouse connection failed: {e.reason}") from e
 
     def query_json(self, sql: str) -> list[dict[str, Any]]:
         raw = self.execute(f"{sql.rstrip(';')} FORMAT JSONEachRow")

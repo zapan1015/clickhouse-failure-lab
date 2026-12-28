@@ -3,8 +3,18 @@
 from __future__ import annotations
 
 import json
+import urllib.error
 import urllib.request
 from typing import Any
+
+
+class ToxiproxyHTTPError(RuntimeError):
+    """Toxiproxy REST API 오류 (응답 코드 및 본문 포함)."""
+
+    def __init__(self, status_code: int, message: str) -> None:
+        self.status_code = status_code
+        self.message = message
+        super().__init__(f"Toxiproxy HTTP {status_code}: {message}")
 
 
 class ToxiproxyController:
@@ -15,9 +25,18 @@ class ToxiproxyController:
         data = json.dumps(payload).encode("utf-8") if payload is not None else None
         headers = {"Content-Type": "application/json"} if data is not None else {}
         req = urllib.request.Request(f"{self.base_url}{path}", data=data, headers=headers, method=method)
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            body = resp.read().decode("utf-8")
-            return json.loads(body) if body else None
+        body = ""
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                body = resp.read().decode("utf-8", errors="replace")
+                return json.loads(body) if body else None
+        except urllib.error.HTTPError as e:
+            error_body = e.read().decode("utf-8", errors="replace").strip()
+            raise ToxiproxyHTTPError(e.code, error_body) from e
+        except urllib.error.URLError as e:
+            raise RuntimeError(f"Toxiproxy connection failed: {e.reason}") from e
+        except json.JSONDecodeError as e:
+            raise RuntimeError(f"Invalid JSON response: {body}") from e
 
     def set_enabled(self, proxy_name: str, enabled: bool) -> Any:
         return self._request("POST", f"/proxies/{proxy_name}", {"enabled": enabled})
