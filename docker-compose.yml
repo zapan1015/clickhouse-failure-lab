@@ -24,6 +24,8 @@ services:
       nofile:
         soft: 262144
         hard: 262144
+    networks:
+      - ch_lab_net
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8123/ping"]
       interval: 5s
@@ -41,7 +43,7 @@ services:
       - keeper_1_data:/var/lib/clickhouse-keeper
       - ./configs/replicated/keeper-1.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
     networks:
-      - ch_replicated_net
+      - ch_lab_net
 
   keeper-2:
     image: clickhouse/clickhouse-keeper:${KEEPER_VERSION:-26.8}
@@ -51,7 +53,7 @@ services:
       - keeper_2_data:/var/lib/clickhouse-keeper
       - ./configs/replicated/keeper-2.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
     networks:
-      - ch_replicated_net
+      - ch_lab_net
 
   keeper-3:
     image: clickhouse/clickhouse-keeper:${KEEPER_VERSION:-26.8}
@@ -61,7 +63,7 @@ services:
       - keeper_3_data:/var/lib/clickhouse-keeper
       - ./configs/replicated/keeper-3.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
     networks:
-      - ch_replicated_net
+      - ch_lab_net
 
   toxiproxy:
     image: ghcr.io/shopify/toxiproxy:2.9.0
@@ -77,7 +79,7 @@ services:
       - keeper-2
       - keeper-3
     networks:
-      - ch_replicated_net
+      - ch_lab_net
 
   ch-replica-1:
     image: clickhouse/clickhouse-server:${CH_VERSION:-26.8}
@@ -102,7 +104,7 @@ services:
         soft: 262144
         hard: 262144
     networks:
-      - ch_replicated_net
+      - ch_lab_net
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8123/ping"]
       interval: 5s
@@ -132,7 +134,7 @@ services:
         soft: 262144
         hard: 262144
     networks:
-      - ch_replicated_net
+      - ch_lab_net
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8123/ping"]
       interval: 5s
@@ -161,6 +163,69 @@ services:
       timeout: 3s
       retries: 15
 
+  # =========================================================================
+  # Profile 4: obs — 2단계 옵저빌리티 (VictoriaMetrics + vmalert + Grafana)
+  # =========================================================================
+  victoriametrics:
+    image: victoriametrics/victoria-metrics:${VM_VERSION:-v1.159.0}
+    container_name: ch-lab-victoriametrics
+    profiles: ["obs"]
+    ports:
+      - "${VM_PORT:-8428}:8428"
+    command:
+      - "-storageDataPath=/storage"
+      - "-retentionPeriod=7d"
+      - "-promscrape.config=/etc/vm/scrape.yml"
+      - "-promscrape.configCheckInterval=30s"
+    volumes:
+      - vm_data:/storage
+      - ./configs/obs/scrape.yml:/etc/vm/scrape.yml:ro
+    networks:
+      - ch_lab_net
+
+  vmalert:
+    image: victoriametrics/vmalert:${VM_VERSION:-v1.159.0}
+    container_name: ch-lab-vmalert
+    profiles: ["obs"]
+    ports:
+      - "${VMALERT_PORT:-8880}:8880"
+    command:
+      - "-rule=/etc/vmalert/alerts.yml"
+      - "-datasource.url=http://victoriametrics:8428"
+      - "-remoteWrite.url=http://victoriametrics:8428"
+      - "-remoteRead.url=http://victoriametrics:8428"
+      - "-notifier.blackhole"
+      - "-evaluationInterval=5s"
+    volumes:
+      - ./configs/obs/alerts.yml:/etc/vmalert/alerts.yml:ro
+    depends_on:
+      - victoriametrics
+    networks:
+      - ch_lab_net
+
+  grafana:
+    image: grafana/grafana-oss:${GRAFANA_VERSION:-13.0.2}
+    container_name: ch-lab-grafana
+    profiles: ["obs"]
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_INSTALL_PLUGINS: grafana-clickhouse-datasource
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/clickhouse-anatomy-2stage.json
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./configs/obs/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./configs/obs/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./configs/obs/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - victoriametrics
+    networks:
+      - ch_lab_net
+
 volumes:
   ch_single_data:
   ch_replica_1_data:
@@ -168,7 +233,9 @@ volumes:
   keeper_1_data:
   keeper_2_data:
   keeper_3_data:
+  vm_data:
+  grafana_data:
 
 networks:
-  ch_replicated_net:
+  ch_lab_net:
     driver: bridge

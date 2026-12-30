@@ -1,0 +1,87 @@
+groups:
+  - name: clickhouse_anatomy_alerts
+    interval: 5s
+    rules:
+      # 1~3장 (P1/P2): 파티션당 활성 파트 수 증가 조기 경보 (지연 임계 1,000 근접)
+      - alert: ClickHousePartsApproachingDelayLimit
+        expr: ClickHouseAsyncMetrics_MaxPartCountForPartition > 800
+        for: 10s
+        labels:
+          severity: warning
+          chapter: "ch03"
+          failure_type: "P1"
+        annotations:
+          summary: "파티션당 활성 파트 수가 지연 임계값(1,000)에 근접 ({{ $labels.instance }})"
+          description: "현재 MaxPartCountForPartition={{ $value }}. 1.6절 system.parts SQL로 대상 파티션을 즉시 확인하십시오."
+
+      # 1~3장 (P1): 파티션당 활성 파트 수 거부 임계값(3,000) 근접
+      - alert: ClickHousePartsApproachingThrowLimit
+        expr: ClickHouseAsyncMetrics_MaxPartCountForPartition > 2000
+        for: 10s
+        labels:
+          severity: critical
+          chapter: "ch03"
+          failure_type: "P1"
+        annotations:
+          summary: "파티션당 활성 파트 수가 거부 임계값(3,000)에 임박 ({{ $labels.instance }})"
+          description: "현재 MaxPartCountForPartition={{ $value }}. 코드 252(Too many parts) 거부 직전 상태입니다."
+
+      # 1~3장 (P1): INSERT 지연 이벤트 감지
+      - alert: ClickHouseInsertsDelayed
+        expr: increase(ClickHouseProfileEvents_DelayedInserts[1m]) > 0
+        for: 5s
+        labels:
+          severity: warning
+          chapter: "ch03"
+          failure_type: "P1"
+        annotations:
+          summary: "INSERT 지연(DelayedInserts) 발생 ({{ $labels.instance }})"
+          description: "최근 1분간 DelayedInserts가 {{ $value }}회 증가했습니다."
+
+      # 1~3장 (P1): INSERT 거부(코드 252 등) 감지
+      - alert: ClickHouseInsertsRejected
+        expr: increase(ClickHouseProfileEvents_RejectedInserts[1m]) > 0
+        for: 5s
+        labels:
+          severity: critical
+          chapter: "ch03"
+          failure_type: "P1"
+        annotations:
+          summary: "INSERT 거부(RejectedInserts) 발생 ({{ $labels.instance }})"
+          description: "최근 1분간 RejectedInserts가 {{ $value }}회 발생했습니다. system.part_log와 system.parts를 확인하십시오."
+
+      # 3장·5장 (P2/P4): 동시 진행 중인 병합 수 급증
+      - alert: ClickHouseActiveMergesHigh
+        expr: ClickHouseMetrics_Merge > 10
+        for: 15s
+        labels:
+          severity: warning
+          chapter: "ch05"
+          failure_type: "P2"
+        annotations:
+          summary: "동시 진행 중인 백그라운드 병합 수 증가 ({{ $labels.instance }})"
+          description: "현재 활성 병합 수={{ $value }}. system.merges에서 elapsed·progress·is_mutation을 확인하십시오."
+
+      # 6장 (K1): 읽기 전용 레플리카(코드 242) 감지
+      - alert: ClickHouseReadOnlyReplica
+        expr: ClickHouseMetrics_ReadonlyReplica > 0
+        for: 5s
+        labels:
+          severity: critical
+          chapter: "ch06"
+          failure_type: "K1"
+        annotations:
+          summary: "읽기 전용 레플리카(ReadonlyReplica) 감지 ({{ $labels.instance }})"
+          description: "현재 읽기 전용 테이블 수={{ $value }}. system.replicas에서 is_session_expired와 queue_size를 확인하십시오."
+
+      # 7장 (K2): Keeper/ZooKeeper 대기 시간 급증
+      - alert: ClickHouseHighZooKeeperWait
+        expr: rate(ClickHouseProfileEvents_ZooKeeperWaitMicroseconds[1m]) > 500000
+        for: 15s
+        labels:
+          severity: warning
+          chapter: "ch07"
+          failure_type: "K2"
+        annotations:
+          summary: "Keeper 대기 시간(ZooKeeperWait) 급증 ({{ $labels.instance }})"
+          description: "초당 ZooKeeper 대기 시간이 {{ $value }}us를 초과했습니다. Keeper 쿼럼 상태를 확인하십시오."

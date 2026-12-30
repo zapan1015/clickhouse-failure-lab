@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: "ClickHouse Anatomy Dashboards"
+    orgId: 1
+    folder: "ClickHouse 장애 해부학"
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

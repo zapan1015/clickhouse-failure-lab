@@ -1,0 +1,24 @@
+global:
+  scrape_interval: 5s
+  scrape_timeout: 4s
+
+scrape_configs:
+  - job_name: "clickhouse-single"
+    static_configs:
+      - targets: ["ch-single:9363"]
+        labels:
+          role: "single"
+
+  - job_name: "clickhouse-replicated"
+    static_configs:
+      - targets: ["ch-replica-1:9363", "ch-replica-2:9363"]
+        labels:
+          role: "replicated"
+
+  - job_name: "victoriametrics"
+    static_configs:
+      - targets: ["victoriametrics:8428"]
+
+  - job_name: "vmalert"
+    static_configs:
+      - targets: ["vmalert:8880"]

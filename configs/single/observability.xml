@@ -24,4 +24,14 @@
         <table_name>query_log</table_name>
         <flush_interval_milliseconds>2000</flush_interval_milliseconds>
     </query_log>
+
+    <!-- 네이티브 Prometheus 호환 메트릭 엔드포인트 (VictoriaMetrics 스크래핑용) -->
+    <prometheus>
+        <endpoint>/metrics</endpoint>
+        <port>9363</port>
+        <metrics>true</metrics>
+        <events>true</events>
+        <asynchronous_metrics>true</asynchronous_metrics>
+        <errors>true</errors>
+    </prometheus>
 </clickhouse>
