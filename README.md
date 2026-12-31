@@ -24,23 +24,16 @@
 
 글로벌 운영 현장에서 가장 보편적인 **"1단계: 외부 시계열 DB 메트릭·경보 → 2단계: ClickHouse 내부 시스템 테이블 SQL 드릴다운"** 루틴을 경량 3컨테이너(추가 RAM 약 350~450MB)로 구현했습니다.
 
-```text
-ClickHouse (:9363/metrics) ──(5초 스크래핑)──▶ VictoriaMetrics (:8428) ◀──▶ vmalert (:8880, alerts.yml)
-                                                      │
-                                                      ▼ (Datasource 1: PromQL/MetricsQL)
-                                                   Grafana (:3000)
-                                                      ▲ (Datasource 2: grafana-clickhouse-datasource)
-ClickHouse (:8123 HTTP SQL) ──────────────────────────┘
-```
+![2단계 옵저빌리티 아키텍처](images/observability_architecture.png)
 
 ### 접속 포트 및 기본 계정 (`.env` 기준)
 
 | 서비스 | URL | 용도 |
 |---|---|---|
-| **Grafana** | http://localhost:3000 | 기본 계정 `admin` / `admin` — 2단계 통합 대시보드 자동 로드 |
+| **Grafana** | http://localhost:3000 | 기본 계정 `admin` / `island_1241` — 2단계 통합 대시보드 자동 로드 |
 | **VictoriaMetrics** | http://localhost:8428/vmui | 내장 VMUI — MetricsQL 탐색 및 스크래핑 타깃 확인 (`/targets`) |
 | **vmalert** | http://localhost:8880 | 경보 룰(`configs/obs/alerts.yml`) 평가 및 `Firing` 상태 확인 (API: `/api/v1/rules`, `/api/v1/alerts`) |
-| **ClickHouse Single** | http://localhost:8123 | HTTP SQL 인터페이스 (메트릭 엔드포인트는 내부 `:9363/metrics`) |
+| **ClickHouse Single** | http://localhost:8123 | HTTP SQL 인터페이스 (계정 `default` / `island_1241`, 메트릭은 내부 `:9363/metrics`) |
 
 > **참고**: `--profile single --profile obs`로 단일 노드만 기동한 경우, VictoriaMetrics `/targets` 화면에서 복제 노드(`ch-replica-1/2:9363`)가 `down`으로 표시되는 것은 정상 동작이며 경보나 대시보드에 영향을 주지 않습니다.
 

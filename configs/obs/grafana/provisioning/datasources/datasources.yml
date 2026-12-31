@@ -22,6 +22,8 @@ datasources:
       protocol: http
       defaultDatabase: lab
       username: default
+    secureJsonData:
+      password: ${CH_PASSWORD}
 
   - name: ClickHouse-Replica-1
     uid: ch-replica-1
@@ -34,3 +36,5 @@ datasources:
       protocol: http
       defaultDatabase: lab
       username: default
+    secureJsonData:
+      password: ${CH_PASSWORD}

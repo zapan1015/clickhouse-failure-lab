@@ -12,7 +12,7 @@ services:
     environment:
       CLICKHOUSE_DB: lab
       CLICKHOUSE_USER: ${CH_USER:-default}
-      CLICKHOUSE_PASSWORD: ${CH_PASSWORD:-}
+      CLICKHOUSE_PASSWORD: ${CH_PASSWORD:-island_1241}
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
     volumes:
       - ch_single_data:/var/lib/clickhouse
@@ -90,7 +90,7 @@ services:
     environment:
       CLICKHOUSE_DB: lab
       CLICKHOUSE_USER: ${CH_USER:-default}
-      CLICKHOUSE_PASSWORD: ${CH_PASSWORD:-}
+      CLICKHOUSE_PASSWORD: ${CH_PASSWORD:-island_1241}
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
     volumes:
       - ch_replica_1_data:/var/lib/clickhouse
@@ -120,7 +120,7 @@ services:
     environment:
       CLICKHOUSE_DB: lab
       CLICKHOUSE_USER: ${CH_USER:-default}
-      CLICKHOUSE_PASSWORD: ${CH_PASSWORD:-}
+      CLICKHOUSE_PASSWORD: ${CH_PASSWORD:-island_1241}
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
     volumes:
       - ch_replica_2_data:/var/lib/clickhouse
@@ -152,7 +152,7 @@ services:
       - "${CH_MATRIX_HTTP_PORT:-8129}:8123"
     environment:
       CLICKHOUSE_USER: ${CH_USER:-default}
-      CLICKHOUSE_PASSWORD: ${CH_PASSWORD:-}
+      CLICKHOUSE_PASSWORD: ${CH_PASSWORD:-island_1241}
     ulimits:
       nofile:
         soft: 262144
@@ -211,7 +211,8 @@ services:
       - "${GRAFANA_PORT:-3000}:3000"
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-island_1241}
+      CH_PASSWORD: ${CH_PASSWORD:-island_1241}
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
       GF_INSTALL_PLUGINS: grafana-clickhouse-datasource

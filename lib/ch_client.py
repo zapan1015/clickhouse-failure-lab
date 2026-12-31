@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -26,12 +27,12 @@ class ClickHouseClient:
         host: str = "127.0.0.1",
         port: int = 8123,
         user: str = "default",
-        password: str = "",
+        password: str | None = None,
         timeout: int = 60,
     ) -> None:
         self.base_url = f"http://{host}:{port}/"
         self.user = user
-        self.password = password
+        self.password = os.getenv("CH_PASSWORD", "island_1241") if password is None else password
         self.timeout = timeout
 
     def execute(self, sql: str, params: dict[str, Any] | None = None) -> str:
